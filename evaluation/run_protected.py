@@ -1,0 +1,5 @@
+"""Reliable high bits in 4 kB of protected memory, with fixed tables or with the adaptive reading for two damage classes.  usage: python evaluation/run_protected.py TASK SEED"""
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from common import *
+torch.set_num_threads(1); t, s = sys.argv[1], int(sys.argv[2]); grid = grid_of(t, s, devices=2 if t in ('kws', 'cifar') else 5); X, y = test_data(t); masks = {}; base = torch.load(f'{R.CACHE}/base_{t}_{s}.pt'); res = {}
+for n, mk in (('reliable bits, adaptive', lambda: ReliableBits(4096, 2, 'adaptive', False)), ('reliable bits, fixed', lambda: ReliableBits(4096, 1, 'fixed', False))):
+    m = R.tune(t, s, 'two', base, hi=.2, fmt=mk()); a = R.score(m, t, mk(), grid, X, y, masks); q = a[1:].reshape(5, 7, -1); res[n] = a.round(3).tolist(); json.dump(res, open(f'{OUT}/protected_{t}_{s}.json', 'w')); print(t, s, n, 'intact %.1f' % a[0], 'memory', q.mean((1, 2)).round(1), 'rate', q.mean((0, 2)).round(1), 'mean %.2f' % a[1:].mean(), flush=True)
